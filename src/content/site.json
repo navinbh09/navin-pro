@@ -11,8 +11,35 @@
     "poster": "/files/Navin-Bhattarai-SURGE-Poster-2026.pdf"
   },
   "nav": [
-    { "label": "Research", "href": "/research/cold-plate/" },
-    { "label": "Projects", "href": "/projects/" },
-    { "label": "About", "href": "/about/" }
+    {
+      "label": "Research",
+      "href": "/research/cold-plate/",
+      "children": [
+        {
+          "label": "Cold-plate optimization (SURGE)",
+          "href": "/research/cold-plate/"
+        },
+        {
+          "label": "Solar cells from natural dyes",
+          "href": "/research/solar-cells/"
+        }
+      ]
+    },
+    {
+      "label": "Projects",
+      "href": "/projects/"
+    },
+    {
+      "label": "Experience",
+      "href": "/about/#experience"
+    },
+    {
+      "label": "About",
+      "href": "/about/"
+    },
+    {
+      "label": "Contact",
+      "href": "#contact"
+    }
   ]
 }

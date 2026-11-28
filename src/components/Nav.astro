@@ -1,7 +1,17 @@
 ---
+// Top bar: logo, menu (with a Research dropdown), an always-visible Resume / CV button,
+// the theme toggle, and a hamburger menu on narrow screens. Menu items live in site.json.
 import site from '../content/site.json';
+
+type Item = { label: string; href: string; children?: { label: string; href: string }[] };
+const nav = site.nav as Item[];
 const path = Astro.url.pathname;
-const isActive = (href: string) => path.startsWith(href.replace(/\/$/, '').split('/').slice(0, 2).join('/') + '/');
+const section = (href: string) => '/' + (href.split('/')[1] || '') + '/';
+const isActive = (item: Item) =>
+  !item.href.includes('#') && item.href !== '/' && path.startsWith(section(item.href));
+
+const chevron = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const ext = '<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 ---
 <header class="nav">
   <div class="container nav-in">
@@ -9,58 +19,227 @@ const isActive = (href: string) => path.startsWith(href.replace(/\/$/, '').split
       <span class="dot" aria-hidden="true"></span>
       <span class="full">Navin Bhattarai</span><span class="short">Navin</span>
     </a>
-    <nav aria-label="Main">
+
+    <!-- Desktop menu -->
+    <nav class="desk" aria-label="Main">
       <ul>
-        {site.nav.map((item) => (
-          <li><a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a></li>
-        ))}
+        {nav.map((item) =>
+          item.children ? (
+            <li class="dd" data-dd>
+              <button type="button" class="link" aria-expanded="false" aria-controls={`dd-${item.label}`} data-current={isActive(item) ? 'true' : undefined}>
+                {item.label}<Fragment set:html={chevron} />
+              </button>
+              <div class="panel" id={`dd-${item.label}`} hidden>
+                {item.children.map((c) => (
+                  <a href={c.href} aria-current={path === c.href ? 'page' : undefined}>{c.label}</a>
+                ))}
+              </div>
+            </li>
+          ) : (
+            <li><a class="link" href={item.href} aria-current={isActive(item) ? 'page' : undefined}>{item.label}</a></li>
+          )
+        )}
       </ul>
     </nav>
-    <button class="theme" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark mode">
+
+    <!-- Resume / CV: always visible -->
+    <div class="dd cv" data-dd>
+      <button type="button" class="cv-btn" aria-expanded="false" aria-controls="dd-cv">
+        Resume / CV<Fragment set:html={chevron} />
+      </button>
+      <div class="panel right" id="dd-cv" hidden>
+        <a href={site.files.resume} target="_blank" rel="noopener">
+          <span><b>Resume</b><small>1 page · for recruiters</small></span><Fragment set:html={ext} />
+          <span class="visually-hidden">(PDF, opens in a new tab)</span>
+        </a>
+        <a href={site.files.cv} target="_blank" rel="noopener">
+          <span><b>Academic CV</b><small>full research, teaching and presentations</small></span><Fragment set:html={ext} />
+          <span class="visually-hidden">(PDF, opens in a new tab)</span>
+        </a>
+      </div>
+    </div>
+
+    <button class="icon theme" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark mode">
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>
     </button>
+
+    <!-- Hamburger (narrow screens) -->
+    <button class="icon burger" type="button" aria-expanded="false" aria-controls="mnav" aria-label="Open menu" data-burger>
+      <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
   </div>
+
+  <!-- Mobile menu panel -->
+  <nav class="mnav" id="mnav" aria-label="Main menu" hidden data-mnav>
+    <div class="container">
+      <ul>
+        {nav.map((item) =>
+          item.children ? (
+            <li>
+              <span class="group">{item.label}</span>
+              <ul class="sub">
+                {item.children.map((c) => (
+                  <li><a href={c.href} aria-current={path === c.href ? 'page' : undefined}>{c.label}</a></li>
+                ))}
+              </ul>
+            </li>
+          ) : (
+            <li><a href={item.href} aria-current={isActive(item) ? 'page' : undefined}>{item.label}</a></li>
+          )
+        )}
+      </ul>
+      <div class="m-cv">
+        <a class="btn btn-primary" href={site.files.resume} target="_blank" rel="noopener">Resume <span class="visually-hidden">(PDF, opens in a new tab)</span></a>
+        <a class="btn" href={site.files.cv} target="_blank" rel="noopener">Academic CV <span class="visually-hidden">(PDF, opens in a new tab)</span></a>
+      </div>
+    </div>
+  </nav>
 </header>
 
 <style>
   .nav {
     position: sticky; top: 0; z-index: 50;
-    background: color-mix(in oklab, var(--bg) 82%, transparent);
+    background: color-mix(in oklab, var(--bg) 84%, transparent);
     backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
     border-bottom: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
     padding-top: env(safe-area-inset-top, 0px);
   }
-  .nav-in { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+  .nav-in { display: flex; align-items: center; gap: 8px; min-height: 64px; }
   .logo {
     display: inline-flex; align-items: center; gap: 10px; margin-right: auto;
     font-family: var(--display); font-variation-settings: "SOFT" 100, "WONK" 1; font-weight: 680;
-    font-size: 1.2rem; color: var(--ink); text-decoration: none; letter-spacing: -0.01em;
+    font-size: 1.2rem; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; white-space: nowrap;
   }
-  .dot {
-    width: 14px; height: 14px; border-radius: 50%;
-    background: conic-gradient(from 200deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c1));
-  }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: conic-gradient(from 200deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c1)); }
   .short { display: none; }
-  ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
-  nav a {
-    display: inline-block; padding: 8px 12px; border-radius: 99px; color: var(--ink);
-    text-decoration: none; font-weight: 600; font-size: 0.96rem;
+
+  .desk ul { display: flex; gap: 2px; list-style: none; margin: 0; padding: 0; }
+  .link {
+    display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; border-radius: 99px; border: 0; background: none;
+    color: var(--ink); text-decoration: none; font: 600 0.96rem var(--body); cursor: pointer; white-space: nowrap;
   }
-  nav a:hover { background: var(--surface-2); }
-  nav a[aria-current="page"] { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
-  .theme {
+  .link:hover, .link[aria-expanded="true"] { background: var(--surface-2); }
+  .link[aria-current="page"], .link[data-current="true"] { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .nav :global(.chev) { width: 15px; height: 15px; transition: transform .2s ease; }
+  [aria-expanded="true"] > :global(.chev) { transform: rotate(180deg); }
+
+  .dd { position: relative; }
+  .panel {
+    position: absolute; top: calc(100% + 8px); left: 0; min-width: 260px; z-index: 60;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+    padding: 6px; display: grid;
+  }
+  .panel[hidden] { display: none; }
+  .panel.right { left: auto; right: 0; }
+  .panel a {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border-radius: 10px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.95rem;
+  }
+  .panel a:hover, .panel a:focus-visible { background: var(--surface-2); }
+  .panel a[aria-current="page"] { color: var(--accent); }
+  .panel b { display: block; }
+  .panel small { display: block; color: var(--muted); font-weight: 500; font-size: 0.8rem; }
+  .nav :global(.ext) { width: 16px; height: 16px; flex: none; color: var(--muted); }
+
+  .cv { margin-left: 6px; }
+  .cv-btn {
+    display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 8px 14px; border-radius: 99px;
+    border: 0; background: var(--accent); color: var(--on-accent); font: 650 0.92rem var(--body); cursor: pointer; white-space: nowrap;
+  }
+  .cv-btn:hover { filter: brightness(1.08); }
+
+  .icon {
     width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface);
-    display: grid; place-items: center; cursor: pointer; flex: none;
+    display: grid; place-items: center; cursor: pointer; flex: none; color: var(--ink);
   }
   .theme svg { width: 19px; height: 19px; grid-area: 1 / 1; }
   .theme .moon { display: none; }
   .theme[aria-pressed="true"] .sun { display: none; }
   .theme[aria-pressed="true"] .moon { display: block; }
+
+  .burger { display: none; }
+  .bars { display: grid; gap: 4px; width: 18px; }
+  .bars i { display: block; height: 2px; border-radius: 2px; background: currentColor; transition: transform .25s ease, opacity .2s ease; }
+  .burger[aria-expanded="true"] .bars i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .burger[aria-expanded="true"] .bars i:nth-child(2) { opacity: 0; }
+  .burger[aria-expanded="true"] .bars i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+  .mnav { border-top: 1px solid var(--line); background: var(--bg); max-height: calc(100svh - 64px); overflow-y: auto; }
+  .mnav[hidden] { display: none; }
+  .mnav ul { list-style: none; margin: 0; padding: 8px 0; }
+  .mnav > .container > ul > li { border-bottom: 1px solid var(--line); }
+  .mnav ul a { display: block; padding: 14px 4px; color: var(--ink); text-decoration: none; font-family: var(--display); font-variation-settings: "SOFT" 100, "WONK" 1; font-weight: 620; font-size: 1.35rem; }
+  .mnav ul a[aria-current="page"] { color: var(--accent); }
+  .group { display: block; padding: 14px 4px 2px; font: 600 0.75rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .sub { padding: 0 0 8px 12px !important; }
+  .mnav .sub a { font-size: 1.12rem; padding: 10px 4px; }
+  .m-cv { display: flex; flex-wrap: wrap; gap: 10px; padding: 18px 0 24px; }
+
+  /* Narrow screens: hamburger replaces the inline menu */
+  @media (max-width: 900px) {
+    .desk { display: none; }
+    .burger { display: grid; }
+  }
+  @media (min-width: 901px) {
+    .mnav { display: none !important; }
+  }
   @media (max-width: 560px) {
     .full { display: none; }
     .short { display: inline; }
-    nav a { padding: 8px 9px; font-size: 0.92rem; }
+    .cv-btn { padding: 8px 11px; font-size: 0.85rem; }
     .nav-in { gap: 6px; }
   }
+  @media (max-width: 350px) {
+    .theme { display: none; }
+  }
 </style>
+
+<script>
+  // Dropdowns (Research, Resume / CV): click to open, click outside or Esc to close.
+  const dds = Array.from(document.querySelectorAll<HTMLElement>('[data-dd]'));
+  const closeAll = (except?: HTMLElement) =>
+    dds.forEach((dd) => {
+      if (dd === except) return;
+      dd.querySelector('button')!.setAttribute('aria-expanded', 'false');
+      (dd.querySelector('.panel') as HTMLElement).hidden = true;
+    });
+  dds.forEach((dd) => {
+    const btn = dd.querySelector('button')!;
+    const panel = dd.querySelector('.panel') as HTMLElement;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      closeAll(dd);
+      btn.setAttribute('aria-expanded', String(open));
+      panel.hidden = !open;
+    });
+    panel.addEventListener('click', (e) => e.stopPropagation());
+    panel.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => closeAll()));
+  });
+  document.addEventListener('click', () => closeAll());
+
+  // Hamburger menu
+  const burger = document.querySelector<HTMLButtonElement>('[data-burger]');
+  const mnav = document.querySelector<HTMLElement>('[data-mnav]');
+  const setMenu = (open: boolean) => {
+    if (!burger || !mnav) return;
+    burger.setAttribute('aria-expanded', String(open));
+    burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    mnav.hidden = !open;
+  };
+  burger?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeAll();
+    setMenu(burger.getAttribute('aria-expanded') !== 'true');
+  });
+  mnav?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+  matchMedia('(min-width: 901px)').addEventListener('change', (m) => m.matches && setMenu(false));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const openDd = dds.find((dd) => dd.querySelector('button')!.getAttribute('aria-expanded') === 'true');
+    if (openDd) { closeAll(); openDd.querySelector('button')!.focus(); }
+    else if (burger?.getAttribute('aria-expanded') === 'true') { setMenu(false); burger.focus(); }
+  });
+</script>
