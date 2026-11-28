@@ -72,7 +72,7 @@ const ext = '<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentCol
 
   <!-- Mobile menu panel -->
   <nav class="mnav" id="mnav" aria-label="Main menu" hidden data-mnav>
-    <div class="container">
+    <div class="m-in">
       <ul>
         {nav.map((item) =>
           item.children ? (
@@ -131,6 +131,9 @@ const ext = '<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentCol
     padding: 6px; display: grid;
   }
   .panel[hidden] { display: none; }
+  .panel:not([hidden]) { animation: pop .18s cubic-bezier(.2,.8,.2,1); transform-origin: top left; }
+  .panel.right:not([hidden]) { transform-origin: top right; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
   .panel.right { left: auto; right: 0; }
   .panel a {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -165,16 +168,27 @@ const ext = '<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentCol
   .burger[aria-expanded="true"] .bars i:nth-child(2) { opacity: 0; }
   .burger[aria-expanded="true"] .bars i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
-  .mnav { border-top: 1px solid var(--line); background: var(--bg); max-height: calc(100svh - 64px); overflow-y: auto; }
+  /* Phone menu: a card that floats over the page (top-right), not a push-down drawer */
+  .mnav {
+    position: absolute; top: calc(100% + 8px); right: 16px; z-index: 60;
+    width: min(360px, calc(100vw - 32px)); max-height: calc(100svh - 96px); overflow-y: auto; overscroll-behavior: contain;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: 0 24px 60px -20px rgb(27 31 59 / 0.35), 0 4px 14px -6px rgb(27 31 59 / 0.15);
+    transform-origin: top right;
+  }
   .mnav[hidden] { display: none; }
-  .mnav ul { list-style: none; margin: 0; padding: 8px 0; }
-  .mnav > .container > ul > li { border-bottom: 1px solid var(--line); }
-  .mnav ul a { display: block; padding: 14px 4px; color: var(--ink); text-decoration: none; font-family: var(--display); font-variation-settings: "SOFT" 100, "WONK" 1; font-weight: 620; font-size: 1.35rem; }
+  .mnav:not([hidden]) { animation: pop .22s cubic-bezier(.2,.8,.2,1); }
+  .m-in { padding: 6px 18px 4px; }
+  .mnav ul { list-style: none; margin: 0; padding: 4px 0; }
+  .m-in > ul > li { border-bottom: 1px solid var(--line); }
+  .m-in > ul > li:last-child { border-bottom: 0; }
+  .mnav ul a { display: block; padding: 12px 4px; color: var(--ink); text-decoration: none; font-family: var(--display); font-variation-settings: "SOFT" 100, "WONK" 1; font-weight: 620; font-size: 1.2rem; border-radius: 10px; }
+  .mnav ul a:hover { color: var(--accent); }
   .mnav ul a[aria-current="page"] { color: var(--accent); }
-  .group { display: block; padding: 14px 4px 2px; font: 600 0.75rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-  .sub { padding: 0 0 8px 12px !important; }
-  .mnav .sub a { font-size: 1.12rem; padding: 10px 4px; }
-  .m-cv { display: flex; flex-wrap: wrap; gap: 10px; padding: 18px 0 24px; }
+  .group { display: block; padding: 12px 4px 0; font: 600 0.72rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .sub { padding: 0 0 6px 10px !important; }
+  .mnav .sub a { font-size: 1.02rem; padding: 8px 4px; }
+  .m-cv { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 0 16px; border-top: 1px solid var(--line); }
 
   /* Narrow screens: hamburger replaces the inline menu */
   @media (max-width: 900px) {
@@ -211,6 +225,7 @@ const ext = '<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentCol
       e.stopPropagation();
       const open = btn.getAttribute('aria-expanded') !== 'true';
       closeAll(dd);
+      window.dispatchEvent(new CustomEvent('nav:dd-open'));
       btn.setAttribute('aria-expanded', String(open));
       panel.hidden = !open;
     });
@@ -234,6 +249,9 @@ const ext = '<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentCol
     setMenu(burger.getAttribute('aria-expanded') !== 'true');
   });
   mnav?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+  mnav?.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', () => setMenu(false));
+  window.addEventListener('nav:dd-open', () => setMenu(false));
   matchMedia('(min-width: 901px)').addEventListener('change', (m) => m.matches && setMenu(false));
 
   document.addEventListener('keydown', (e) => {
